@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GlobalEx — World Trade Redefined</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Rajdhani:wght@400;500;600;700&family=Exo+2:ital,wght@0,300;0,400;0,600;0,700;1,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --navy:#050A1F;--deep:#080E28;--teal:#0A4D6E;
+  --gold:#C8A84B;--gold-light:#E8C96B;
+  --cyan:#00D4FF;--white:#F0F4FF;
+  --glass:rgba(255,255,255,0.04);
+  --glass-border:rgba(0,212,255,0.15);
+  --section-bg: rgba(5,10,31,0.75);
+  --section-bg-alt: rgba(8,14,40,0.72);
+}
+html{scroll-behavior:smooth;}
+body{background:#020818;color:var(--white);font-family:'Space Grotesk',sans-serif;overflow-x:hidden;}
+
+#main-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;}
+
+/* RADAR HUD CANVAS */
+#radar-canvas{
+  position:fixed;bottom:2rem;right:2rem;z-index:501;
+  width:110px;height:110px;
+  opacity:0;transition:opacity 0.5s;pointer-events:none;
+}
+#radar-canvas.visible{opacity:1;}
+
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:1000;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0.7rem 2.5rem;
+  background:transparent;backdrop-filter:blur(0px);
+  border-bottom:1px solid rgba(0,212,255,0);transition:all 0.6s ease;pointer-events:all;
+}
+nav.scrolled{background:rgba(5,10,31,0.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--glass-border);}
+.logo{font-family:'Rajdhani',sans-serif;font-size:1.1rem;font-weight:900;letter-spacing:0.12em;background:linear-gradient(90deg,var(--cyan),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+nav ul{display:flex;list-style:none;gap:2.5rem;}
+nav ul a{color:rgba(240,244,255,0.7);text-decoration:none;font-size:0.72rem;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;transition:color 0.3s;}
+nav ul a:hover{color:var(--cyan);}
+.nav-cta{background:linear-gradient(135deg,var(--cyan),#0099BB);color:var(--navy)!important;-webkit-text-fill-color:var(--navy)!important;padding:0.4rem 1.1rem;border-radius:4px;font-weight:600!important;}
+
+#hero{position:relative;z-index:10;min-height:100vh;display:flex;align-items:center;padding:0 2.5rem;pointer-events:none;}
+.hero-content{max-width:55%;position:relative;z-index:2;pointer-events:all;}
+.hero-eyebrow{font-family:'Rajdhani',sans-serif;font-size:0.55rem;letter-spacing:0.22em;color:var(--cyan);text-transform:uppercase;margin-bottom:1.5rem;display:flex;align-items:center;gap:0.75rem;opacity:0;transform:translateY(20px);animation:fadeUp 1s 0.3s forwards;}
+.hero-eyebrow::before{content:'';display:block;width:40px;height:1px;background:var(--cyan);}
+h1{font-family:'Rajdhani',sans-serif;font-size:clamp(1.9rem,3.5vw,3.4rem);font-weight:900;line-height:1.05;letter-spacing:-0.01em;margin-bottom:1.5rem;opacity:0;transform:translateY(20px);animation:fadeUp 1s 0.5s forwards;}
+h1 .accent{color:var(--gold);}
+h1 .line2{color:var(--cyan);}
+.hero-sub{font-size:0.82rem;line-height:1.75;color:rgba(240,244,255,0.65);max-width:480px;margin-bottom:1.5rem;font-weight:300;opacity:0;transform:translateY(20px);animation:fadeUp 1s 0.7s forwards;}
+.hero-actions{display:flex;gap:1rem;align-items:center;opacity:0;transform:translateY(20px);animation:fadeUp 1s 0.9s forwards;}
+@keyframes fadeUp{to{opacity:1;transform:translateY(0);}}
+.btn-primary{background:linear-gradient(135deg,var(--gold),#A07830);color:var(--navy);padding:0.6rem 1.6rem;border-radius:4px;font-family:'Rajdhani',sans-serif;font-size:0.68rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;text-decoration:none;transition:all 0.3s;border:none;cursor:pointer;box-shadow:0 0 30px rgba(200,168,75,0.3);display:inline-block;}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 0 50px rgba(200,168,75,0.5);}
+.btn-ghost{background:transparent;color:var(--white);padding:0.6rem 1.4rem;border-radius:4px;font-family:'Rajdhani',sans-serif;font-size:0.68rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;text-decoration:none;border:1px solid var(--glass-border);transition:all 0.3s;cursor:pointer;display:inline-block;}
+.btn-ghost:hover{border-color:var(--cyan);color:var(--cyan);background:rgba(0,212,255,0.05);}
+.hero-stats{position:absolute;bottom:3rem;left:4rem;display:flex;gap:3rem;z-index:10;opacity:0;animation:fadeUp 1s 1.2s forwards;pointer-events:all;}
+.stat{display:flex;flex-direction:column;gap:0.25rem;}
+.stat-value{font-family:'Rajdhani',sans-serif;font-size:1.4rem;font-weight:700;color:var(--cyan);line-height:1;}
+.stat-label{font-size:0.6rem;letter-spacing:0.12em;text-transform:uppercase;color:rgba(240,244,255,0.45);}
+.stat-divider{width:1px;background:var(--glass-border);align-self:stretch;}
+.scroll-hint{position:absolute;bottom:3rem;right:4rem;z-index:10;display:flex;flex-direction:column;align-items:center;gap:0.5rem;opacity:0;animation:fadeUp 1s 1.5s forwards;pointer-events:all;}
+.scroll-hint span{font-size:0.65rem;letter-spacing:0.2em;text-transform:uppercase;writing-mode:vertical-rl;color:rgba(240,244,255,0.4);}
+.scroll-line{width:1px;height:40px;background:linear-gradient(to bottom,var(--cyan),transparent);animation:scrollAnim 2s ease-in-out infinite;}
+@keyframes scrollAnim{0%,100%{opacity:1;transform:scaleY(1);}50%{opacity:0.3;transform:scaleY(0.5);}}
+
+.voyage-spacer{position:relative;z-index:10;min-height:60vh;background:linear-gradient(to bottom, transparent 0%, rgba(5,10,31,0.15) 100%);pointer-events:none;}
+
+.ticker-wrap{position:relative;z-index:10;background:rgba(0,0,0,0.55);backdrop-filter:blur(8px);border-top:1px solid var(--glass-border);border-bottom:1px solid var(--glass-border);overflow:hidden;padding:0.5rem 0;pointer-events:all;}
+.ticker{display:flex;white-space:nowrap;animation:ticker 40s linear infinite;}
+.ticker-item{display:inline-flex;align-items:center;gap:0.5rem;padding:0 2rem;font-size:0.65rem;letter-spacing:0.06em;color:rgba(240,244,255,0.55);}
+.ticker-dot{width:5px;height:5px;border-radius:50%;background:var(--cyan);flex-shrink:0;}
+.ticker-highlight{color:var(--gold);}
+@keyframes ticker{0%{transform:translateX(0);}100%{transform:translateX(-50%);}}
+
+.dark-section{position:relative;z-index:10;padding:4rem 2.5rem;background:var(--section-bg);border-top:1px solid rgba(0,212,255,0.1);pointer-events:all;}
+.dark-section.alt{background:var(--section-bg-alt);}
+.glass-card{background:rgba(8,14,40,0.7);backdrop-filter:blur(12px);border:1px solid var(--glass-border);}
+.section-eyebrow{font-family:'Rajdhani',sans-serif;font-size:0.58rem;letter-spacing:0.28em;text-transform:uppercase;color:var(--cyan);margin-bottom:1rem;display:flex;align-items:center;gap:0.75rem;}
+.section-eyebrow::before{content:'';display:inline-block;width:24px;height:1px;background:var(--cyan);}
+h2{font-family:'Rajdhani',sans-serif;font-size:clamp(1.4rem,2.4vw,2.2rem);font-weight:700;line-height:1.1;margin-bottom:0.8rem;}
+
+.services-header{max-width:600px;margin-bottom:4rem;}
+.services-sub{color:rgba(240,244,255,0.55);line-height:1.75;font-weight:300;}
+.services-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(0,212,255,0.12);border:1px solid rgba(0,212,255,0.12);}
+.service-card{background:rgba(5,10,31,0.82);backdrop-filter:blur(6px);padding:1.4rem;position:relative;overflow:hidden;transition:background 0.4s;cursor:default;}
+.service-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);transform:scaleX(0);transition:transform 0.4s;}
+.service-card:hover{background:rgba(10,40,70,0.9);}
+.service-card:hover::before{transform:scaleX(1);}
+.service-icon{width:40px;height:40px;margin-bottom:1rem;display:flex;align-items:center;justify-content:center;background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.2);border-radius:8px;}
+.service-icon svg{width:28px;height:28px;}
+.service-title{font-family:'Rajdhani',sans-serif;font-size:0.78rem;font-weight:700;letter-spacing:0.04em;margin-bottom:0.5rem;color:var(--white);}
+.service-desc{font-size:0.72rem;line-height:1.6;color:rgba(240,244,255,0.5);font-weight:300;}
+.service-tag{display:inline-block;margin-top:1rem;font-size:0.6rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--gold);font-family:'Rajdhani',sans-serif;}
+
+.why-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-top:2rem;}
+.why-card{background:rgba(0,212,255,0.04);border:1px solid rgba(0,212,255,0.12);border-radius:4px;padding:1.2rem 1rem;transition:border-color 0.3s, transform 0.3s;}
+.why-card:hover{border-color:rgba(0,212,255,0.4);transform:translateY(-3px);}
+.why-num{font-family:'Rajdhani',sans-serif;font-size:1.8rem;font-weight:900;background:linear-gradient(135deg,var(--cyan),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;margin-bottom:0.75rem;}
+.why-label{font-family:'Rajdhani',sans-serif;font-size:0.65rem;letter-spacing:0.08em;font-weight:700;margin-bottom:0.35rem;}
+.why-desc{font-size:0.7rem;line-height:1.6;color:rgba(240,244,255,0.45);font-weight:300;}
+
+.routes-grid{display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:center;}
+.routes-list{display:flex;flex-direction:column;gap:1px;margin-top:2rem;background:rgba(0,212,255,0.1);}
+.route-item{display:flex;align-items:center;justify-content:space-between;padding:0.8rem 1rem;background:rgba(5,10,31,0.78);transition:background 0.3s;cursor:default;}
+.route-item:hover{background:rgba(10,40,70,0.85);}
+.route-path{display:flex;align-items:center;gap:0.75rem;font-size:0.75rem;font-weight:500;}
+.route-arrow{color:var(--cyan);font-size:1.1rem;}
+.route-meta{display:flex;align-items:center;gap:1.5rem;}
+.route-time{font-family:'Rajdhani',sans-serif;font-size:0.65rem;color:var(--gold);}
+.route-status{width:8px;height:8px;border-radius:50%;background:#00FF88;box-shadow:0 0 8px #00FF88;animation:pulse 2s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+.big-number{font-family:'Rajdhani',sans-serif;font-size:clamp(4rem,8vw,9rem);font-weight:900;line-height:1;color:transparent;-webkit-text-stroke:1px rgba(0,212,255,0.15);position:absolute;top:-1rem;right:-1rem;pointer-events:none;z-index:1;user-select:none;}
+
+.process-header{text-align:center;max-width:600px;margin:0 auto 3rem;}
+.process-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;position:relative;}
+.process-steps::before{content:'';position:absolute;top:2.5rem;left:12.5%;right:12.5%;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),var(--gold),var(--cyan),transparent);z-index:0;}
+.process-step{display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 1.5rem;position:relative;z-index:1;}
+.step-num{width:3.5rem;height:3.5rem;border-radius:50%;border:1px solid var(--glass-border);background:rgba(5,10,31,0.9);display:flex;align-items:center;justify-content:center;font-family:'Rajdhani',sans-serif;font-size:0.85rem;font-weight:700;color:var(--cyan);margin-bottom:1rem;position:relative;}
+.step-num::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:1px solid rgba(0,212,255,0.15);}
+.step-title{font-family:'Rajdhani',sans-serif;font-size:0.68rem;font-weight:700;letter-spacing:0.06em;margin-bottom:0.5rem;}
+.step-desc{font-size:0.68rem;line-height:1.65;color:rgba(240,244,255,0.45);font-weight:300;}
+
+.stats-band-grid{display:grid;grid-template-columns:repeat(4,1fr);background:rgba(0,212,255,0.06);border:1px solid var(--glass-border);}
+.band-stat{padding:1.5rem;border-right:1px solid var(--glass-border);text-align:center;}
+.band-stat:last-child{border-right:none;}
+.band-value{font-family:'Rajdhani',sans-serif;font-size:2rem;font-weight:900;background:linear-gradient(135deg,var(--cyan),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;margin-bottom:0.5rem;}
+.band-label{font-size:0.55rem;letter-spacing:0.12em;text-transform:uppercase;color:rgba(240,244,255,0.4);}
+
+.testimonial-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(0,212,255,0.1);margin-top:3rem;}
+.testimonial-card{background:rgba(5,10,31,0.82);backdrop-filter:blur(6px);padding:2.5rem;position:relative;}
+.t-quote{font-size:2rem;line-height:1;color:var(--cyan);opacity:0.25;font-family:'Exo 2',sans-serif;margin-bottom:1rem;}
+.t-text{font-size:0.74rem;line-height:1.7;color:rgba(240,244,255,0.6);font-weight:300;margin-bottom:1.5rem;}
+.t-author{display:flex;align-items:center;gap:0.75rem;}
+.t-avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--teal),var(--cyan));display:flex;align-items:center;justify-content:center;font-family:'Rajdhani',sans-serif;font-size:0.9rem;font-weight:700;}
+.t-name{font-weight:600;font-size:0.74rem;}
+.t-role{font-size:0.55rem;color:rgba(240,244,255,0.4);}
+
+.intel-strip{position:relative;z-index:10;background:rgba(0,10,30,0.8);border-top:1px solid var(--glass-border);border-bottom:1px solid var(--glass-border);padding:2rem 2.5rem;display:grid;grid-template-columns:1fr 2fr;gap:4rem;align-items:center;pointer-events:all;}
+.intel-items{display:flex;flex-direction:column;gap:1px;background:rgba(0,212,255,0.1);}
+.intel-item{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.5rem;background:rgba(5,10,31,0.8);}
+.intel-name{font-size:0.72rem;font-weight:500;}
+.intel-badge{font-family:'Rajdhani',sans-serif;font-size:0.58rem;padding:0.15rem 0.5rem;border-radius:2px;letter-spacing:0.1em;}
+.intel-badge.up{background:rgba(0,255,136,0.12);color:#00FF88;border:1px solid rgba(0,255,136,0.2);}
+.intel-badge.watch{background:rgba(255,170,0,0.12);color:#FFAA00;border:1px solid rgba(255,170,0,0.2);}
+.intel-badge.alert{background:rgba(255,60,60,0.12);color:#FF6060;border:1px solid rgba(255,60,60,0.2);}
+
+.cta-inner{text-align:center;max-width:700px;margin:0 auto;position:relative;z-index:2;}
+.cta-title{font-family:'Rajdhani',sans-serif;font-size:clamp(1.6rem,2.8vw,2.8rem);font-weight:900;line-height:1.1;margin-bottom:1.5rem;}
+.cta-sub{color:rgba(240,244,255,0.55);line-height:1.75;font-size:0.78rem;font-weight:300;margin-bottom:2rem;}
+.cta-buttons{display:flex;gap:1rem;justify-content:center;}
+#cta.dark-section{background:rgba(3,7,22,0.88);}
+
+footer{position:relative;z-index:10;background:rgba(3,7,18,0.96);padding:2.5rem 2.5rem 1.5rem;border-top:1px solid var(--glass-border);pointer-events:all;}
+.footer-top{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:2rem;margin-bottom:2rem;}
+.footer-brand .logo{font-size:1.2rem;display:block;margin-bottom:1rem;}
+.footer-brand p{font-size:0.72rem;line-height:1.6;color:rgba(240,244,255,0.35);font-weight:300;max-width:300px;}
+.footer-col h4{font-family:'Rajdhani',sans-serif;font-size:0.58rem;letter-spacing:0.16em;text-transform:uppercase;color:rgba(240,244,255,0.4);margin-bottom:0.8rem;}
+.footer-col ul{list-style:none;}
+.footer-col li{margin-bottom:0.6rem;}
+.footer-col a{color:rgba(240,244,255,0.5);text-decoration:none;font-size:0.72rem;transition:color 0.3s;}
+.footer-col a:hover{color:var(--cyan);}
+.footer-bottom{border-top:1px solid rgba(255,255,255,0.05);padding-top:1.5rem;display:flex;justify-content:space-between;align-items:center;}
+.footer-copy{font-size:0.55rem;color:rgba(240,244,255,0.25);}
+.footer-badges{display:flex;gap:1rem;align-items:center;}
+.badge{font-size:0.56rem;letter-spacing:0.1em;text-transform:uppercase;padding:0.2rem 0.5rem;border:1px solid rgba(0,212,255,0.2);border-radius:2px;color:rgba(0,212,255,0.5);font-family:'Rajdhani',sans-serif;}
+
+.reveal{opacity:0;transform:translateY(30px);transition:opacity 0.8s ease,transform 0.8s ease;}
+.reveal.visible{opacity:1;transform:translateY(0);}
+
+/* Ship HUD + Radar */
+#ship-hud{
+  position:fixed;bottom:2rem;right:130px;z-index:500;
+  font-family:'Rajdhani',sans-serif;font-size:0.58rem;letter-spacing:0.08em;
+  color:rgba(0,212,255,0.7);pointer-events:none;
+  opacity:0;transition:opacity 0.5s;
+  background:rgba(0,10,25,0.7);border:1px solid rgba(0,212,255,0.2);
+  padding:0.5rem 0.75rem;border-radius:4px;
+}
+#ship-hud.visible{opacity:1;}
+.hud-line{display:flex;gap:0.5rem;justify-content:flex-start;margin-bottom:0.3rem;font-size:0.55rem;}
+.hud-label{color:rgba(0,212,255,0.4);min-width:70px;}
+.hud-val{color:var(--gold);}
+
+/* Lightning flash overlay */
+#lightning-flash{
+  position:fixed;inset:0;z-index:15;pointer-events:none;
+  background:rgba(160,200,255,0.0);transition:background 0.05s;
+}
+
+#voyage-banner{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  z-index:20;pointer-events:none;text-align:center;
+  opacity:0;transition:opacity 0.8s;
+}
+#voyage-banner.show{opacity:1;}
+#voyage-banner .vb-label{font-family:'Rajdhani',sans-serif;font-size:0.7rem;letter-spacing:0.3em;color:var(--cyan);text-transform:uppercase;margin-bottom:0.5rem;}
+#voyage-banner .vb-title{font-family:'Rajdhani',sans-serif;font-size:clamp(2rem,4vw,3.5rem);font-weight:900;color:rgba(240,244,255,0.9);text-shadow:0 0 40px rgba(0,212,255,0.4);}
+
+/* Storm warning banner */
+#storm-banner{
+  position:fixed;top:6rem;right:2rem;z-index:500;
+  font-family:'Rajdhani',sans-serif;font-size:0.55rem;letter-spacing:0.12em;
+  color:#FFAA00;border:1px solid rgba(255,170,0,0.3);
+  background:rgba(40,20,0,0.8);padding:0.6rem 1rem;border-radius:4px;
+  pointer-events:none;opacity:0;transition:opacity 0.6s;
+}
+#storm-banner.visible{opacity:1;}
+
+@media(max-width:900px){
+  nav{padding:1rem 2rem;}nav ul{display:none;}
+  .dark-section{padding:5rem 2rem;}
+  #hero{padding:0 2rem;}
+  .hero-content{max-width:90%;}
+  .services-grid{grid-template-columns:1fr;}
+  .why-grid{grid-template-columns:1fr 1fr;}
+  .routes-grid{grid-template-columns:1fr;gap:3rem;}
+  .process-steps{grid-template-columns:repeat(2,1fr);gap:2rem;}
+  .process-steps::before{display:none;}
+  .stats-band-grid{grid-template-columns:repeat(2,1fr);}
+  .testimonial-grid{grid-template-columns:1fr;}
+  .footer-top{grid-template-columns:1fr 1fr;gap:2rem;}
+  .hero-stats{left:2rem;gap:2rem;}
+  .intel-strip{grid-template-columns:1fr;gap:2rem;padding:3rem 2rem;}
+  h2{font-size:2rem;}
+}
+
+@media(max-width:600px){
+  body{font-size:14px;}
+  nav{padding:0.85rem 1rem;background:rgba(5,10,31,0.72);backdrop-filter:blur(14px);border-bottom:1px solid rgba(0,212,255,0.08);}
+  .logo{font-size:1rem;letter-spacing:0.08em;}
+
+  #hero{min-height:100svh;padding:6.25rem 1rem 8.5rem;align-items:flex-start;}
+  .hero-content{max-width:100%;width:100%;}
+  .hero-eyebrow{font-size:0.52rem;letter-spacing:0.14em;gap:0.5rem;margin-bottom:1rem;line-height:1.4;}
+  .hero-eyebrow::before{width:24px;flex:0 0 24px;}
+  h1{font-size:clamp(2.2rem,15vw,3.35rem);line-height:0.96;margin-bottom:1.1rem;}
+  .hero-sub{font-size:0.86rem;line-height:1.65;max-width:none;margin-bottom:1.25rem;}
+  .hero-actions,.cta-buttons{width:100%;flex-direction:column;align-items:stretch;gap:0.75rem;}
+  .btn-primary,.btn-ghost{width:100%;text-align:center;padding:0.78rem 1rem;font-size:0.7rem;}
+  .hero-stats{left:1rem;right:1rem;bottom:1.5rem;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.5rem;padding:0.75rem;background:rgba(5,10,31,0.66);border:1px solid rgba(0,212,255,0.12);backdrop-filter:blur(12px);}
+  .stat{min-width:0;text-align:center;align-items:center;}
+  .stat-divider{display:none;}
+  .stat-value{font-size:1.15rem;}
+  .stat-label{font-size:0.5rem;letter-spacing:0.08em;line-height:1.25;}
+  .scroll-hint{display:none;}
+  .voyage-spacer{min-height:30vh;}
+
+  .ticker-wrap{padding:0.45rem 0;}
+  .ticker-item{padding:0 1rem;font-size:0.6rem;}
+  .dark-section,.dark-section.alt,#cta.dark-section{padding:3.25rem 1rem!important;}
+  .section-eyebrow{font-size:0.54rem;letter-spacing:0.16em;line-height:1.4;gap:0.55rem;}
+  .section-eyebrow::before{width:18px;flex:0 0 18px;}
+  h2{font-size:clamp(1.65rem,9vw,2.1rem);line-height:1.05;}
+  .services-header,.process-header{margin-bottom:2rem;}
+
+  .why-grid,.process-steps,.stats-band-grid,.footer-top{grid-template-columns:1fr;}
+  .why-card,.service-card,.testimonial-card{padding:1.1rem;}
+  .routes-grid{gap:2rem;}
+  .route-item{align-items:flex-start;gap:0.65rem;flex-direction:column;padding:0.85rem;}
+  .route-path{font-size:0.72rem;line-height:1.45;flex-wrap:wrap;gap:0.45rem;}
+  .route-meta{width:100%;justify-content:space-between;gap:0.75rem;}
+  .big-number{font-size:5rem;right:0;top:0;opacity:0.75;}
+  .process-step{padding:0;text-align:left;align-items:flex-start;}
+  .step-num{width:3rem;height:3rem;margin-bottom:0.8rem;}
+  .band-stat{border-right:none;border-bottom:1px solid var(--glass-border);padding:1.25rem 1rem;}
+  .band-stat:last-child{border-bottom:none;}
+  .testimonial-grid{margin-top:2rem;}
+
+  .intel-strip{padding:3.25rem 1rem;gap:1.5rem;}
+  .intel-item{align-items:flex-start;flex-direction:column;gap:0.55rem;padding:0.9rem;}
+  .intel-name{font-size:0.72rem;line-height:1.45;}
+  .intel-badge{align-self:flex-start;}
+
+  .footer-bottom{align-items:flex-start;flex-direction:column;gap:1rem;}
+  .footer-badges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:0.5rem;}
+  .badge{text-align:center;white-space:normal;}
+
+  #ship-hud,#radar-canvas{display:none;}
+  #storm-banner{top:auto;left:1rem;right:1rem;bottom:1rem;text-align:center;}
+  #voyage-banner{width:min(92vw,360px);}
+  #voyage-banner .vb-label{font-size:0.58rem;letter-spacing:0.18em;}
+  #voyage-banner .vb-title{font-size:clamp(1.65rem,11vw,2.5rem);}
+}
+
+/* ── FONT POLISH ── */
+body { font-family: 'Space Grotesk', sans-serif; font-size: 13px; }
+h1,h2,h3,.logo,.step-num,.band-value,.stat-value,.why-num,
+.section-eyebrow,.service-title,.step-title,.why-label,.route-time,
+.hero-eyebrow,.btn-primary,.btn-ghost,.nav-cta,#ship-hud,
+.vb-label,.vb-title,.intel-badge,.badge,.footer-col h4,
+#storm-banner,.hud-line,.ticker-item,.t-name {
+  font-family: 'Rajdhani', sans-serif;
+  letter-spacing: 0.04em;
+}
+h1 { letter-spacing: -0.01em; }
+.section-eyebrow { letter-spacing: 0.22em; }
+.hero-eyebrow { letter-spacing: 0.2em; }
+.badge,.intel-badge { letter-spacing: 0.1em; }
+/* Quote mark */
+.t-quote { font-family: 'Exo 2', sans-serif; font-style: italic; }
+/* Tighten Rajdhani headings */
+h2 { letter-spacing: 0.01em; }
+.service-title { letter-spacing: 0.03em; }
+/* Space Grotesk body */
+.service-desc,.step-desc,.why-desc,.hero-sub,.t-text,
+.services-sub,.footer-brand p,.footer-col a,.cta-sub {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 300;
+}
+/* Voyage banner */
+.vb-title { letter-spacing: 0.02em; }
+/* nav */
+nav ul a { font-family: 'Space Grotesk', sans-serif; letter-spacing: 0.06em; }
+
+</style>
+</head>
+<body>
+
+<canvas id="main-canvas"></canvas>
+<canvas id="radar-canvas"></canvas>
+<div id="lightning-flash"></div>
+
+<div id="ship-hud">
+  <div class="hud-line"><span class="hud-label">VESSEL</span><span class="hud-val">GX MERIDIAN</span></div>
+  <div class="hud-line"><span class="hud-label">HEADING</span><span class="hud-val" id="hud-heading">270°</span></div>
+  <div class="hud-line"><span class="hud-label">SPEED</span><span class="hud-val" id="hud-speed">18.4 KN</span></div>
+  <div class="hud-line"><span class="hud-label">DEPTH</span><span class="hud-val" id="hud-depth">4,210 M</span></div>
+  <div class="hud-line"><span class="hud-label">WIND</span><span class="hud-val" id="hud-wind">12 KT NNW</span></div>
+  <div class="hud-line"><span class="hud-label">SEA STATE</span><span class="hud-val" id="hud-sea">MODERATE</span></div>
+</div>
+
+<div id="storm-banner">⚡ SQUALL DETECTED — 18 NM</div>
+
+<div id="voyage-banner">
+  <div class="vb-label">In Transit</div>
+  <div class="vb-title">Crossing the<br>Pacific Corridor</div>
+</div>
+
+<nav id="main-nav">
+  <div class="logo">GLOBAL<span style="-webkit-text-fill-color:var(--gold);color:var(--gold)">EX</span></div>
+  <ul>
+    <li><a href="#services">Services</a></li>
+    <li><a href="#routes">Routes</a></li>
+    <li><a href="#process">Process</a></li>
+    <li><a href="#testimonials">Clients</a></li>
+    <li><a href="#cta" class="nav-cta">Get a Quote</a></li>
+  </ul>
+</nav>
+
+<section id="hero">
+  <div class="hero-content">
+    <div class="hero-eyebrow">Global Trade Intelligence</div>
+    <h1>Move Cargo<br><span class="accent">Across Every</span><br><span class="line2">Meridian.</span></h1>
+    <p class="hero-sub">Premium import & export logistics powered by real-time route intelligence, customs automation, and a global partner network spanning 180+ nations.</p>
+    <div class="hero-actions">
+      <a href="#cta" class="btn-primary">Get a Quote</a>
+      <a href="#services" class="btn-ghost">Explore Services</a>
+    </div>
+  </div>
+  <div class="hero-stats">
+    <div class="stat"><span class="stat-value">180+</span><span class="stat-label">Countries</span></div>
+    <div class="stat-divider"></div>
+    <div class="stat"><span class="stat-value">4.2M</span><span class="stat-label">Shipments / yr</span></div>
+    <div class="stat-divider"></div>
+    <div class="stat"><span class="stat-value">99.1%</span><span class="stat-label">On-time Rate</span></div>
+  </div>
+  <div class="scroll-hint">
+    <div class="scroll-line"></div>
+    <span>Scroll</span>
+  </div>
+</section>
+
+<div class="voyage-spacer"></div>
+
+<div class="ticker-wrap">
+  <div class="ticker">
+    <span class="ticker-item"><span class="ticker-dot"></span>Shanghai → Rotterdam <span class="ticker-highlight">ETA 22d</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>New York → Dubai <span class="ticker-highlight">ETA 14d</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Singapore → Hamburg <span class="ticker-highlight">ETA 18d</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Los Angeles → Tokyo <span class="ticker-highlight">ETA 11d</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Mumbai → Sydney <span class="ticker-highlight">ETA 16d</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>London → São Paulo <span class="ticker-highlight">ETA 19d</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Dubai → Nairobi <span class="ticker-highlight">ETA 7d</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Frankfurt → Seoul <span class="ticker-highlight">ETA 20d</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Shanghai → Rotterdam <span class="ticker-highlight">ETA 22d</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>New York → Dubai <span class="ticker-highlight">ETA 14d</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Singapore → Hamburg <span class="ticker-highlight">ETA 18d</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Los Angeles → Tokyo <span class="ticker-highlight">ETA 11d</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Mumbai → Sydney <span class="ticker-highlight">ETA 16d</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>London → São Paulo <span class="ticker-highlight">ETA 19d</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Dubai → Nairobi <span class="ticker-highlight">ETA 7d</span></span>
+    <span class="ticker-item"><span class="ticker-dot"></span>Frankfurt → Seoul <span class="ticker-highlight">ETA 20d</span></span>
+  </div>
+</div>
+
+<div class="dark-section alt">
+  <div class="reveal">
+    <div class="section-eyebrow">Why GlobalEx</div>
+    <h2>The Precision of a<br><span style="color:var(--gold)">Premium Freight Partner</span></h2>
+    <p style="color:rgba(240,244,255,0.5);font-weight:300;max-width:580px;line-height:1.75;margin-top:0.5rem;">Thousands of freight forwarders exist. GlobalEx exists for trade teams that cannot afford disruption — where a delayed container costs more than any logistics fee.</p>
+  </div>
+  <div class="why-grid reveal">
+    <div class="why-card"><div class="why-num">24h</div><div class="why-label">Documentation Turnaround</div><p class="why-desc">AI-assisted export declarations, certificates of origin, and customs paperwork completed within one business day — guaranteed.</p></div>
+    <div class="why-card"><div class="why-num">3K+</div><div class="why-label">Partner Agents Worldwide</div><p class="why-desc">On-the-ground relationships in every port that matters. When your cargo needs a local advocate, we already have one there.</p></div>
+    <div class="why-card"><div class="why-num">0</div><div class="why-label">Hidden Charges</div><p class="why-desc">All-in quoting with no destination surcharges, port congestion surprises, or fuel adjustment fees tacked on at invoice time.</p></div>
+    <div class="why-card"><div class="why-num">1hr</div><div class="why-label">Exception Response SLA</div><p class="why-desc">When something changes at sea or at the border, your dedicated trade manager responds within 60 minutes. Not a chatbot.</p></div>
+  </div>
+</div>
+
+<div id="services" class="dark-section">
+  <div class="services-header reveal">
+    <div class="section-eyebrow">What We Move</div>
+    <h2>End-to-End Trade<br>Solutions</h2>
+    <p class="services-sub">From factory floor to final destination — every link in your international supply chain, handled by specialists.</p>
+  </div>
+  <div class="services-grid reveal">
+    <div class="service-card">
+      <div class="service-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#00D4FF" stroke-width="1.5"><path d="M3 17h1m16 0h1M5 17H4a1 1 0 01-1-1v-3l2-6h14l2 6v3a1 1 0 01-1 1h-1"/><path d="M7 17h10"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/></svg></div>
+      <div class="service-title">Ocean Freight</div>
+      <p class="service-desc">FCL and LCL consolidation on premium shipping lines across all major maritime corridors. Real-time AIS tracking on every vessel.</p>
+      <span class="service-tag">FCL · LCL · RORO · Breakbulk</span>
+    </div>
+    <div class="service-card">
+      <div class="service-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#00D4FF" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+      <div class="service-title">Air Cargo</div>
+      <p class="service-desc">Express and charter solutions for time-critical shipments — electronics, pharma, perishables — backed by 60+ airline partnerships.</p>
+      <span class="service-tag">Express · Charter · Temp-Controlled</span>
+    </div>
+    <div class="service-card">
+      <div class="service-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#00D4FF" stroke-width="1.5"><rect x="1" y="3" width="15" height="13"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
+      <div class="service-title">Road & Rail</div>
+      <p class="service-desc">Overland logistics across Eurasia, Americas, and Africa — trans-Siberian rail corridors to last-mile delivery in emerging markets.</p>
+      <span class="service-tag">FTL · LTL · Trans-Eurasian Rail</span>
+    </div>
+    <div class="service-card">
+      <div class="service-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#C8A84B" stroke-width="1.5"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><path d="M9 12h6M9 16h4"/></svg></div>
+      <div class="service-title">Customs Brokerage</div>
+      <p class="service-desc">Expert HS classification, duty drawback, and compliance management across 180+ jurisdictions.</p>
+      <span class="service-tag">HS Codes · ATA Carnet · Duty Relief</span>
+    </div>
+    <div class="service-card">
+      <div class="service-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#C8A84B" stroke-width="1.5"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+      <div class="service-title">Bonded Warehousing</div>
+      <p class="service-desc">Strategically positioned bonded facilities in Singapore, Dubai, Rotterdam, and Chicago — with WMS, pick-and-pack, and FTZ capabilities.</p>
+      <span class="service-tag">Bonded · FTZ · Cross-dock · Returns</span>
+    </div>
+    <div class="service-card">
+      <div class="service-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#C8A84B" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg></div>
+      <div class="service-title">Trade Intelligence</div>
+      <p class="service-desc">Tariff watch alerts, sanctions screening, commodity market intelligence, and supply chain risk scores — delivered weekly.</p>
+      <span class="service-tag">Tariff Watch · Risk Scoring · Analytics</span>
+    </div>
+  </div>
+</div>
+
+<div class="intel-strip reveal">
+  <div>
+    <div class="section-eyebrow">Live Trade Alerts</div>
+    <h2 style="font-size:1.49rem;">Market<br>Intelligence<br><span style="color:var(--gold)">Feed</span></h2>
+    <p style="color:rgba(240,244,255,0.45);font-size:0.71rem;line-height:1.7;margin-top:0.6rem;font-weight:300;">Real-time tariff changes, port congestion indices, and sanctions updates.</p>
+    <a href="#" class="btn-ghost" style="margin-top:1.5rem;display:inline-block;font-size:0.6rem;">Subscribe to Intel Feed</a>
+  </div>
+  <div class="intel-items">
+    <div class="intel-item"><span class="intel-name">🇺🇸 US Section 301 Tariffs — Electronics (CN)</span><span class="intel-badge alert">UPDATED</span></div>
+    <div class="intel-item"><span class="intel-name">🇩🇪 Port of Hamburg — Congestion Index</span><span class="intel-badge watch">ELEVATED</span></div>
+    <div class="intel-item"><span class="intel-name">🇦🇪 Dubai FTZ Expansion — JAFZA Phase 4</span><span class="intel-badge up">OPEN</span></div>
+    <div class="intel-item"><span class="intel-name">🇸🇬 Singapore MAS — Customs Simplification</span><span class="intel-badge up">ACTIVE</span></div>
+    <div class="intel-item"><span class="intel-name">Red Sea — Rerouting Advisory (Suez Alt)</span><span class="intel-badge watch">MONITOR</span></div>
+    <div class="intel-item"><span class="intel-name">🇧🇷 Brazil SISCOMEX — New Import Portal</span><span class="intel-badge up">LIVE</span></div>
+  </div>
+</div>
+
+<div id="routes" class="dark-section alt">
+  <div class="routes-grid">
+    <div class="reveal">
+      <div class="section-eyebrow">Global Network</div>
+      <h2>Active Trade<br>Corridors</h2>
+      <p style="color:rgba(240,244,255,0.5);font-weight:300;margin:1rem 0 0;line-height:1.75;">We operate across the world's most strategic trade lanes — connecting manufacturing hubs to consumer markets with precision and speed.</p>
+      <div class="routes-list" style="margin-top:1.2rem;">
+        <div class="route-item"><span class="route-path">🇨🇳 Shanghai <span class="route-arrow">→</span> 🇳🇱 Rotterdam</span><span class="route-meta"><span class="route-time">22 days</span><span class="route-status"></span></span></div>
+        <div class="route-item"><span class="route-path">🇺🇸 Los Angeles <span class="route-arrow">→</span> 🇯🇵 Tokyo</span><span class="route-meta"><span class="route-time">11 days</span><span class="route-status"></span></span></div>
+        <div class="route-item"><span class="route-path">🇸🇬 Singapore <span class="route-arrow">→</span> 🇩🇪 Hamburg</span><span class="route-meta"><span class="route-time">18 days</span><span class="route-status"></span></span></div>
+        <div class="route-item"><span class="route-path">🇦🇪 Dubai <span class="route-arrow">→</span> 🇮🇳 Mumbai</span><span class="route-meta"><span class="route-time">4 days</span><span class="route-status"></span></span></div>
+        <div class="route-item"><span class="route-path">🇬🇧 London <span class="route-arrow">→</span> 🇧🇷 São Paulo</span><span class="route-meta"><span class="route-time">19 days</span><span class="route-status"></span></span></div>
+        <div class="route-item"><span class="route-path">🇰🇷 Seoul <span class="route-arrow">→</span> 🇺🇸 New York</span><span class="route-meta"><span class="route-time">15 days</span><span class="route-status"></span></span></div>
+      </div>
+    </div>
+    <div class="reveal" style="position:relative;padding:1.8rem;">
+      <div class="big-number">180</div>
+      <div class="section-eyebrow">Coverage</div>
+      <h2>Every<br>Continent.<br><span style="color:var(--gold)">Every Port.</span></h2>
+      <p style="color:rgba(240,244,255,0.5);font-weight:300;margin-top:0.6rem;line-height:1.75;">Our network of 180+ countries and 3,000+ partner agents ensures that no market is out of reach — whether you're shipping a 20ft container or a full vessel charter.</p>
+      <div style="margin-top:1.2rem;display:flex;flex-direction:column;gap:0.5rem;">
+        <div style="display:flex;align-items:center;gap:0.5rem;font-size:0.71rem;color:rgba(240,244,255,0.6);"><span style="color:var(--cyan);font-size:0.83rem;">✓</span> Import/export documentation handled end-to-end</div>
+        <div style="display:flex;align-items:center;gap:0.5rem;font-size:0.71rem;color:rgba(240,244,255,0.6);"><span style="color:var(--cyan);font-size:0.83rem;">✓</span> In-country customs agents at every major port</div>
+        <div style="display:flex;align-items:center;gap:0.5rem;font-size:0.71rem;color:rgba(240,244,255,0.6);"><span style="color:var(--cyan);font-size:0.83rem;">✓</span> Multi-currency invoicing & trade finance options</div>
+      </div>
+      <a href="#cta" class="btn-primary" style="margin-top:1.5rem;display:inline-block;">Check My Route</a>
+    </div>
+  </div>
+</div>
+
+<div id="process" class="dark-section">
+  <div class="process-header reveal">
+    <div class="section-eyebrow" style="justify-content:center;">How It Works</div>
+    <h2>From Quote to<br>Destination</h2>
+    <p style="color:rgba(240,244,255,0.5);font-weight:300;margin-top:0.75rem;">Four steps from enquiry to cleared delivery — fully digital, fully transparent.</p>
+  </div>
+  <div class="process-steps reveal">
+    <div class="process-step"><div class="step-num">01</div><div class="step-title">Instant Quote</div><p class="step-desc">Enter cargo dimensions, HS code, and trade lane. Our AI pricing engine returns a fully-landed, all-inclusive rate in under 60 seconds.</p></div>
+    <div class="process-step"><div class="step-num">02</div><div class="step-title">Book & Document</div><p class="step-desc">Confirm digitally. The platform auto-generates your export declaration, commercial invoice, packing list, and certificate of origin.</p></div>
+    <div class="process-step"><div class="step-num">03</div><div class="step-title">Track Live</div><p class="step-desc">Follow your shipment via AIS, airline API, and road telemetry in a single dashboard. Proactive exception alerts flag delays before they become problems.</p></div>
+    <div class="process-step"><div class="step-num">04</div><div class="step-title">Clear & Deliver</div><p class="step-desc">Automated customs clearance at destination. Final-mile confirmed with digital POD, duty receipts, and a full cost reconciliation.</p></div>
+  </div>
+</div>
+
+<div class="dark-section alt" style="padding:5rem 4rem;">
+  <div class="stats-band-grid reveal">
+    <div class="band-stat"><div class="band-value">4.2M+</div><div class="band-label">Shipments Handled</div></div>
+    <div class="band-stat"><div class="band-value">180+</div><div class="band-label">Countries Served</div></div>
+    <div class="band-stat"><div class="band-value">$98B</div><div class="band-label">Cargo Value Moved</div></div>
+    <div class="band-stat"><div class="band-value">99.1%</div><div class="band-label">On-time Delivery</div></div>
+  </div>
+</div>
+
+<div id="testimonials" class="dark-section">
+  <div class="reveal">
+    <div class="section-eyebrow">Client Voices</div>
+    <h2>Trusted by Industry<br>Leaders</h2>
+  </div>
+  <div class="testimonial-grid reveal">
+    <div class="testimonial-card">
+      <div class="t-quote">"</div>
+      <p class="t-text">GlobalEx transformed our Asia-Pacific supply chain. Lead times dropped 34% in six months. Their customs team recovered over $2M in overpaid duties.</p>
+      <div class="t-author"><div class="t-avatar">MK</div><div><div class="t-name">Michael Kwan</div><div class="t-role">VP Supply Chain, Meridian Electronics</div></div></div>
+    </div>
+    <div class="testimonial-card">
+      <div class="t-quote">"</div>
+      <p class="t-text">The live tracking dashboard is unlike anything we've seen from a freight forwarder. We now give our customers ETAs accurate to the hour.</p>
+      <div class="t-author"><div class="t-avatar">SR</div><div><div class="t-name">Sophia Reinholt</div><div class="t-role">COO, NordCargo GmbH</div></div></div>
+    </div>
+    <div class="testimonial-card">
+      <div class="t-quote">"</div>
+      <p class="t-text">Entering African markets felt impossibly complex — until GlobalEx. Their in-country expertise and bonded warehouse network made our expansion genuinely seamless.</p>
+      <div class="t-author"><div class="t-avatar">AN</div><div><div class="t-name">Amara Nwosu</div><div class="t-role">Director of Logistics, Afrique Trade Co.</div></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="cta" class="dark-section" style="padding:8rem 4rem;text-align:center;background:rgba(3,7,22,0.88);">
+  <div class="cta-inner reveal">
+    <div class="section-eyebrow" style="justify-content:center;">Ready to Ship?</div>
+    <h2 class="cta-title">Your Cargo Deserves<br><span style="color:var(--gold)">World-Class</span> Treatment</h2>
+    <p class="cta-sub">Join 12,000+ global businesses who trust GlobalEx to move their most critical cargo. Start with a free, no-obligation quote — all-inclusive, no callbacks.</p>
+    <div class="cta-buttons">
+      <a href="#" class="btn-primary">Get Free Quote</a>
+      <a href="#" class="btn-ghost">Talk to a Trade Expert</a>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-top">
+    <div class="footer-brand">
+      <span class="logo" style="background:linear-gradient(90deg,var(--cyan),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-size:1.16rem;font-family:'Rajdhani',sans-serif;font-weight:900;letter-spacing:0.06em;">GLOBALEX</span>
+      <p style="margin-top:0.6rem;">The world's most trusted import & export logistics platform. Moving cargo. Building trade. Connecting economies.</p>
+    </div>
+    <div class="footer-col"><h4>Services</h4><ul>
+      <li><a href="#">Ocean Freight</a></li><li><a href="#">Air Cargo</a></li><li><a href="#">Road & Rail</a></li><li><a href="#">Customs Brokerage</a></li><li><a href="#">Bonded Warehousing</a></li>
+    </ul></div>
+    <div class="footer-col"><h4>Company</h4><ul>
+      <li><a href="#">About GlobalEx</a></li><li><a href="#">Careers</a></li><li><a href="#">Newsroom</a></li><li><a href="#">Partner Network</a></li><li><a href="#">Contact Us</a></li>
+    </ul></div>
+    <div class="footer-col"><h4>Resources</h4><ul>
+      <li><a href="#">Track a Shipment</a></li><li><a href="#">HS Code Finder</a></li><li><a href="#">Incoterms 2020 Guide</a></li><li><a href="#">Landed Cost Calculator</a></li><li><a href="#">Port Directory</a></li>
+    </ul></div>
+  </div>
+  <div class="footer-bottom">
+    <span class="footer-copy">© 2026 GlobalEx International Logistics. All rights reserved.</span>
+    <div class="footer-badges"><span class="badge">ISO 9001</span><span class="badge">CTPAT</span><span class="badge">AEO Certified</span><span class="badge">IATA Accredited</span></div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  const canvas = document.getElementById('main-canvas');
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.85;
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x020818, 0.018);
+  scene.background = new THREE.Color(0x020818);
+
+  const camera = new THREE.PerspectiveCamera(62, window.innerWidth/window.innerHeight, 0.1, 2000);
+  camera.position.set(-6, 5, 42);
+  camera.lookAt(0, 2, 0);
+
+  function resize(){
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // ── OCEAN ───────────────────────────────────────────────────────────────
+  const oceanGeo = new THREE.PlaneGeometry(500, 500, 160, 160);
+  oceanGeo.rotateX(-Math.PI/2);
+  const posArr = oceanGeo.attributes.position.array;
+  const origY = new Float32Array(posArr.length/3);
+  for(let i=0;i<posArr.length/3;i++) origY[i]=posArr[i*3+1];
+
+  const oceanMat = new THREE.MeshPhongMaterial({
+    color:0x003355, emissive:0x001122, specular:0x00AADD,
+    shininess:90, transparent:true, opacity:0.94, side:THREE.DoubleSide
+  });
+  const ocean = new THREE.Mesh(oceanGeo, oceanMat);
+  ocean.receiveShadow = true;
+  scene.add(ocean);
+
+  // Wireframe grid overlay
+  const wfGeo = new THREE.PlaneGeometry(500,500,48,48);
+  wfGeo.rotateX(-Math.PI/2);
+  scene.add(new THREE.Mesh(wfGeo, new THREE.MeshBasicMaterial({
+    color:0x004466, wireframe:true, transparent:true, opacity:0.035
+  })));
+
+  // ── SHIP ────────────────────────────────────────────────────────────────
+  const shipGroup = new THREE.Group();
+  const hullMat = new THREE.MeshPhongMaterial({color:0x1a2a3a, specular:0x334455, shininess:50});
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(3,1.2,14), hullMat);
+  hull.position.y=0.4; hull.castShadow=true; shipGroup.add(hull);
+  const bow = new THREE.Mesh(new THREE.CylinderGeometry(0,1.5,3,4), hullMat);
+  bow.rotation.x=Math.PI/2; bow.rotation.z=Math.PI/4; bow.position.set(0,0.3,8); shipGroup.add(bow);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(2.6,0.15,12), new THREE.MeshPhongMaterial({color:0x8B7355,shininess:20}));
+  deck.position.y=1.15; shipGroup.add(deck);
+  const bridgeMat = new THREE.MeshPhongMaterial({color:0xE8E0CC,shininess:30});
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(2.2,2.5,3.5), bridgeMat);
+  bridge.position.set(0,2.55,-2); bridge.castShadow=true; shipGroup.add(bridge);
+  const winMat = new THREE.MeshBasicMaterial({color:0xCCEEFF});
+  for(let i=-1;i<=1;i++){const w=new THREE.Mesh(new THREE.BoxGeometry(0.35,0.25,0.05),winMat);w.position.set(i*0.7,3.0,-3.75);shipGroup.add(w);}
+  const funnel = new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.45,2,12), new THREE.MeshPhongMaterial({color:0xCC2200,shininess:30}));
+  funnel.position.set(0,4,-2.5); funnel.castShadow=true; shipGroup.add(funnel);
+  const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.36,0.46,0.3,12), new THREE.MeshPhongMaterial({color:0xFFCC00}));
+  stripe.position.set(0,4.5,-2.5); shipGroup.add(stripe);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,5,6), new THREE.MeshPhongMaterial({color:0xCCCCCC}));
+  mast.position.set(0,6.5,-2); shipGroup.add(mast);
+  const cColors=[0xCC4422,0x2255AA,0xFFAA00,0x226644,0x884422,0x446688];
+  for(let r=0;r<2;r++){for(let c=0;c<3;c++){const box=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.65,2),new THREE.MeshPhongMaterial({color:cColors[(r*3+c)%cColors.length],shininess:20}));box.position.set((c-1)*0.85,1.6+r*0.68,-0.5+r*0.3);box.castShadow=true;shipGroup.add(box);}}
+  shipGroup.position.set(2,0.1,-2);
+  scene.add(shipGroup);
+  const portLight=new THREE.PointLight(0xFF0000,2,8); portLight.position.set(-1.5,1.5,7); shipGroup.add(portLight);
+  const stbdLight=new THREE.PointLight(0x00FF44,2,8); stbdLight.position.set(1.5,1.5,7); shipGroup.add(stbdLight);
+  const mastLight=new THREE.PointLight(0xFFFFFF,3,12); mastLight.position.set(0,9,-2); shipGroup.add(mastLight);
+
+  // Smoke particles from funnel
+  const SMOKE_COUNT = 120;
+  const smokeBuf = new Float32Array(SMOKE_COUNT * 3);
+  const smokeVel = [];
+  const smokeLife = new Float32Array(SMOKE_COUNT);
+  const smokeScale = new Float32Array(SMOKE_COUNT);
+  for(let i=0;i<SMOKE_COUNT;i++){
+    smokeBuf[i*3]=0; smokeBuf[i*3+1]=5; smokeBuf[i*3+2]=-2.5;
+    smokeVel.push({x:(Math.random()-0.5)*0.05, y:0.04+Math.random()*0.04, z:(Math.random()-0.5)*0.04});
+    smokeLife[i]=Math.random();
+    smokeScale[i]=0.3+Math.random()*0.7;
+  }
+  const smokeGeo = new THREE.BufferGeometry();
+  smokeGeo.setAttribute('position', new THREE.BufferAttribute(smokeBuf,3));
+  const smokeMat = new THREE.PointsMaterial({color:0x445566,size:0.8,transparent:true,opacity:0.25,blending:THREE.NormalBlending,depthWrite:false});
+  const smokePoints = new THREE.Points(smokeGeo, smokeMat);
+  shipGroup.add(smokePoints);
+
+  // ── WAKE ────────────────────────────────────────────────────────────────
+  const wakeParticles=[];
+  let lastWake=0;
+  function spawnWake(){
+    const count=80;
+    const geo=new THREE.BufferGeometry();
+    const pos=new Float32Array(count*3);
+    const vel=[];
+    for(let i=0;i<count;i++){
+      pos[i*3]=shipGroup.position.x+(Math.random()-0.5)*2;
+      pos[i*3+1]=0.05;
+      pos[i*3+2]=shipGroup.position.z+7+Math.random()*3;
+      vel.push({x:(Math.random()-0.5)*0.08,z:Math.random()*0.15+0.05,life:1.0,decay:Math.random()*0.008+0.004});
+    }
+    geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    const mat=new THREE.PointsMaterial({color:0xAADDFF,size:0.25,transparent:true,opacity:0.7});
+    const pts=new THREE.Points(geo,mat);
+    scene.add(pts);
+    wakeParticles.push({pts,vel,pos});
+    if(wakeParticles.length>12){const old=wakeParticles.shift();scene.remove(old.pts);old.pts.geometry.dispose();}
+  }
+
+  // Foam trail
+  const MAX_FOAM=200;
+  const foamBuf=new Float32Array(MAX_FOAM*3);
+  const foamGeo=new THREE.BufferGeometry();
+  foamGeo.setAttribute('position',new THREE.BufferAttribute(foamBuf,3));
+  scene.add(new THREE.Line(foamGeo,new THREE.LineBasicMaterial({color:0x88CCEE,transparent:true,opacity:0.3})));
+  let foamIndex=0;
+
+  // ── SEA SPRAY PARTICLES around bow ───────────────────────────────────────
+  const SPRAY_COUNT = 80;
+  const sprayBuf = new Float32Array(SPRAY_COUNT * 3);
+  const sprayVel = [];
+  const sprayLife = new Float32Array(SPRAY_COUNT);
+  for(let i=0;i<SPRAY_COUNT;i++){
+    sprayBuf[i*3]=0; sprayBuf[i*3+1]=0.5; sprayBuf[i*3+2]=8;
+    sprayVel.push({x:(Math.random()-0.5)*0.3,y:0.1+Math.random()*0.25,z:-(Math.random()*0.3)});
+    sprayLife[i]=Math.random();
+  }
+  const sprayGeo = new THREE.BufferGeometry();
+  sprayGeo.setAttribute('position', new THREE.BufferAttribute(sprayBuf,3));
+  const sprayMat = new THREE.PointsMaterial({color:0xDDEEFF,size:0.18,transparent:true,opacity:0.7,blending:THREE.AdditiveBlending,depthWrite:false});
+  const sprayPoints = new THREE.Points(sprayGeo, sprayMat);
+  shipGroup.add(sprayPoints);
+
+  // ── SKY / STARS / MOON ──────────────────────────────────────────────────
+  scene.add(new THREE.Mesh(
+    new THREE.SphereGeometry(500,32,16,0,Math.PI*2,0,Math.PI*0.35),
+    new THREE.MeshBasicMaterial({color:0x001833,side:THREE.BackSide,transparent:true,opacity:0.9})
+  ));
+  const moonMesh=new THREE.Mesh(new THREE.CircleGeometry(8,32), new THREE.MeshBasicMaterial({color:0xCCDDFF,transparent:true,opacity:0.6}));
+  moonMesh.position.set(-120,60,-350); scene.add(moonMesh);
+  const haloMesh=new THREE.Mesh(new THREE.CircleGeometry(18,32), new THREE.MeshBasicMaterial({color:0x334466,transparent:true,opacity:0.15,side:THREE.DoubleSide}));
+  haloMesh.position.copy(moonMesh.position); haloMesh.position.z+=0.5; scene.add(haloMesh);
+
+  // Stars
+  const starBuf=new Float32Array(4000);
+  for(let i=0;i<4000;i+=3){const th=Math.random()*Math.PI*2;const ph=Math.random()*Math.PI*0.45;starBuf[i]=Math.sin(ph)*Math.cos(th)*400;starBuf[i+1]=Math.cos(ph)*400+20;starBuf[i+2]=Math.sin(ph)*Math.sin(th)*400;}
+  const starGeo=new THREE.BufferGeometry();
+  starGeo.setAttribute('position',new THREE.BufferAttribute(starBuf,3));
+  const starsMesh = new THREE.Points(starGeo, new THREE.PointsMaterial({color:0xCCDDFF,size:0.55,transparent:true,opacity:0.85}));
+  scene.add(starsMesh);
+
+  // ── AURORA BOREALIS ──────────────────────────────────────────────────────
+  // Layered sine-wave curtains high in the sky, animated with vertex shader colors
+  const AURORA_LAYERS = 5;
+  const auroraGroup = new THREE.Group();
+  const auroraData = [];
+  const auroraColors = [
+    [0.0, 0.9, 0.7],  // cyan-green
+    [0.0, 0.6, 1.0],  // blue
+    [0.5, 0.0, 1.0],  // purple
+    [0.0, 1.0, 0.5],  // green
+    [0.2, 0.8, 0.9],  // teal
+  ];
+  for(let l=0;l<AURORA_LAYERS;l++){
+    const W=200, H=40, segsW=120, segsH=8;
+    const geo = new THREE.PlaneGeometry(W,H,segsW,segsH);
+    const posA = geo.attributes.position.array;
+    const colorA = new Float32Array(posA.length); // rgb per vertex
+    const c = auroraColors[l];
+    for(let i=0;i<posA.length/3;i++){
+      const yFrac = (posA[i*3+1]+H/2)/H;
+      colorA[i*3]=c[0]; colorA[i*3+1]=c[1]; colorA[i*3+2]=c[2];
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(colorA,3));
+    const mat = new THREE.MeshBasicMaterial({
+      vertexColors:true, transparent:true, opacity:0,
+      blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.rotation.x = Math.PI/2 + 0.2 + l*0.05;
+    mesh.position.set(
+      (l-2)*20,
+      50 + l*8,
+      -180 - l*30
+    );
+    auroraGroup.add(mesh);
+    auroraData.push({mesh, geo, mat, phase:l*1.2, speed:0.3+l*0.15, amp:4+l*2, baseY:posA.slice()});
+  }
+  scene.add(auroraGroup);
+
+  // ── GOD-RAYS (moon light shafts) ─────────────────────────────────────────
+  const rayGroup=new THREE.Group();
+  const RAY_COUNT=12;
+  const rayMeshes=[];
+  for(let i=0;i<RAY_COUNT;i++){
+    const angle=(i/RAY_COUNT)*Math.PI*2;
+    const spread=0.05+Math.random()*0.08;
+    const length=90+Math.random()*60;
+    const rayGeo=new THREE.CylinderGeometry(spread*2,spread*20,length,4,1,true);
+    const rayMat=new THREE.MeshBasicMaterial({color:0x88CCFF,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+    const ray=new THREE.Mesh(rayGeo,rayMat);
+    ray.rotation.z=angle*0.15; ray.rotation.x=-0.3+Math.random()*0.12;
+    ray.position.set(Math.cos(angle)*3,-length/2,Math.sin(angle)*3);
+    rayGroup.add(ray);
+    rayMeshes.push({mesh:ray,mat:rayMat,baseAngle:angle,speed:0.0003+Math.random()*0.0002});
+  }
+  rayGroup.position.set(-120,60,-350);
+  scene.add(rayGroup);
+
+  // ── BIOLUMINESCENT PARTICLES ──────────────────────────────────────────────
+  const BIO_COUNT=800;
+  const bioBuf=new Float32Array(BIO_COUNT*3);
+  const bioVel=new Float32Array(BIO_COUNT*3);
+  const bioPhase=new Float32Array(BIO_COUNT);
+  const bioColor=new Float32Array(BIO_COUNT*3);
+  for(let i=0;i<BIO_COUNT;i++){
+    const angle=Math.random()*Math.PI*2, radius=5+Math.random()*90;
+    bioBuf[i*3]=Math.cos(angle)*radius; bioBuf[i*3+1]=Math.random()*1.5; bioBuf[i*3+2]=-Math.random()*150;
+    bioVel[i*3]=(Math.random()-0.5)*0.02; bioVel[i*3+1]=Math.random()*0.008+0.002; bioVel[i*3+2]=(Math.random()-0.5)*0.02;
+    bioPhase[i]=Math.random()*Math.PI*2;
+    const isCyan=Math.random()>0.35;
+    bioColor[i*3]=isCyan?0.0:0.8; bioColor[i*3+1]=isCyan?0.8:0.67; bioColor[i*3+2]=isCyan?1.0:0.3;
+  }
+  const bioGeo=new THREE.BufferGeometry();
+  bioGeo.setAttribute('position',new THREE.BufferAttribute(bioBuf,3));
+  bioGeo.setAttribute('color',new THREE.BufferAttribute(bioColor,3));
+  const bioMat=new THREE.PointsMaterial({size:0.35,vertexColors:true,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
+  scene.add(new THREE.Points(bioGeo,bioMat));
+
+  // ── ROCK SPIRES ──────────────────────────────────────────────────────────
+  const rockGroup=new THREE.Group();
+  function makeSpire(x,z,height,radius){
+    const g=new THREE.Group();
+    const rockMat=new THREE.MeshPhongMaterial({color:0x0a1020,emissive:0x000810,specular:0x1a3050,shininess:15});
+    const spire=new THREE.Mesh(new THREE.CylinderGeometry(radius*0.15,radius,height,6,1),rockMat);
+    spire.position.y=height/2; spire.castShadow=true; g.add(spire);
+    const subCount=2+Math.floor(Math.random()*3);
+    for(let s=0;s<subCount;s++){
+      const subAngle=(s/subCount)*Math.PI*2+Math.random()*0.5;
+      const subDist=radius*(0.6+Math.random()*0.8);
+      const subH=height*(0.3+Math.random()*0.6);
+      const subR=radius*(0.2+Math.random()*0.3);
+      const sub=new THREE.Mesh(new THREE.CylinderGeometry(subR*0.1,subR,subH,5),rockMat);
+      sub.position.set(Math.cos(subAngle)*subDist,subH/2,Math.sin(subAngle)*subDist);
+      sub.rotation.z=(Math.random()-0.5)*0.3; g.add(sub);
+    }
+    const lavaGeo=new THREE.TorusGeometry(radius*0.9,radius*0.12,6,16);
+    const lavaMat=new THREE.MeshBasicMaterial({color:0xFF4400,transparent:true,opacity:0.55,blending:THREE.AdditiveBlending});
+    const lava=new THREE.Mesh(lavaGeo,lavaMat);
+    lava.rotation.x=Math.PI/2; lava.position.y=0.2; g.add(lava);
+    const lavaLight=new THREE.PointLight(0xFF3300,3,radius*12);
+    lavaLight.position.y=0.5; g.add(lavaLight);
+    g.position.set(x,-1.5,z); return g;
+  }
+  const spireData=[{x:-18,z:-30,h:14,r:2.5},{x:22,z:-45,h:20,r:3.2},{x:-30,z:-60,h:10,r:1.8},{x:14,z:-75,h:25,r:2.0},{x:-22,z:-90,h:16,r:2.8},{x:35,z:-72,h:12,r:1.5},{x:-10,z:-110,h:18,r:2.2},{x:26,z:-100,h:22,r:3.0}];
+  spireData.forEach(d=>rockGroup.add(makeSpire(d.x,d.z,d.h,d.r)));
+  scene.add(rockGroup);
+
+  // ── STORM CLOUD SYSTEM ───────────────────────────────────────────────────
+  // Dark billowing cloud volumes built from large semi-transparent spheres
+  const stormGroup = new THREE.Group();
+  const cloudMat = new THREE.MeshPhongMaterial({color:0x111830,transparent:true,opacity:0,depthWrite:false});
+  const cloudPuffs = [];
+  for(let i=0;i<22;i++){
+    const r=6+Math.random()*10;
+    const mesh=new THREE.Mesh(new THREE.SphereGeometry(r,7,7), cloudMat.clone());
+    mesh.position.set(
+      (Math.random()-0.5)*120,
+      28+Math.random()*20,
+      -60-Math.random()*80
+    );
+    stormGroup.add(mesh);
+    cloudPuffs.push(mesh);
+  }
+  scene.add(stormGroup);
+
+  // ── LIGHTNING BOLTS ──────────────────────────────────────────────────────
+  // Generated as jagged line geometries, flashed in and out
+  const lightningGroup = new THREE.Group();
+  lightningGroup.visible = false;
+  scene.add(lightningGroup);
+
+  function makeLightningBolt(startX, startY, startZ, endX, endY, endZ, forks=3){
+    const pts=[new THREE.Vector3(startX,startY,startZ)];
+    const dx=(endX-startX), dy=(endY-startY), dz=(endZ-startZ);
+    const steps=14;
+    for(let i=1;i<steps;i++){
+      const t=i/steps;
+      pts.push(new THREE.Vector3(
+        startX+dx*t+(Math.random()-0.5)*8,
+        startY+dy*t+(Math.random()-0.5)*3,
+        startZ+dz*t+(Math.random()-0.5)*5
+      ));
+    }
+    pts.push(new THREE.Vector3(endX,endY,endZ));
+    const geo=new THREE.BufferGeometry().setFromPoints(pts);
+    const mat=new THREE.LineBasicMaterial({color:0xCCDDFF,transparent:true,opacity:1,blending:THREE.AdditiveBlending});
+    const line=new THREE.Line(geo,mat);
+    lightningGroup.add(line);
+    // Fork
+    for(let f=0;f<forks;f++){
+      const fork_start=Math.floor(Math.random()*steps)+1;
+      const sp=pts[Math.min(fork_start,pts.length-1)];
+      const fpts=[sp.clone()];
+      for(let j=0;j<6;j++) fpts.push(new THREE.Vector3(sp.x+(Math.random()-0.5)*12,sp.y-j*4-Math.random()*3,sp.z+(Math.random()-0.5)*8));
+      const fgeo=new THREE.BufferGeometry().setFromPoints(fpts);
+      const fmat=new THREE.LineBasicMaterial({color:0xAABBFF,transparent:true,opacity:0.6,blending:THREE.AdditiveBlending});
+      lightningGroup.add(new THREE.Line(fgeo,fmat));
+    }
+  }
+
+  let lightningTimer=0;
+  let lightningFlashTimer=0;
+  const flashEl=document.getElementById('lightning-flash');
+
+  function spawnLightning(){
+    lightningGroup.children.forEach(c=>{lightningGroup.remove(c);c.geometry&&c.geometry.dispose();});
+    const x=(Math.random()-0.5)*80;
+    const z=-50-Math.random()*60;
+    makeLightningBolt(x,30+Math.random()*15,z, x+(Math.random()-0.5)*10,-2,z+(Math.random()-0.5)*10, 3);
+    lightningGroup.visible=true;
+    flashEl.style.background='rgba(180,210,255,0.12)';
+    setTimeout(()=>{lightningGroup.visible=false;flashEl.style.background='rgba(160,200,255,0)';},80);
+    setTimeout(()=>{lightningGroup.visible=true;},120);
+    setTimeout(()=>{lightningGroup.visible=false;},160);
+  }
+
+  // ── LENS FLARE (moon) ────────────────────────────────────────────────────
+  // Built from billboard sprites at different offsets in screen space approximation
+  const flareGroup = new THREE.Group();
+  const flareSizes=[8,5,3,2,4,2.5,1.5];
+  const flareOffsets=[0,0.15,0.3,0.5,0.65,0.8,1.0]; // along diagonal
+  const flareMats=[];
+  flareSizes.forEach((r,i)=>{
+    const geo=new THREE.CircleGeometry(r,16);
+    const mat=new THREE.MeshBasicMaterial({color:i%2===0?0x88BBFF:0xFFDDAA,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+    const mesh=new THREE.Mesh(geo,mat);
+    flareGroup.add(mesh);
+    flareMats.push(mat);
+  });
+  scene.add(flareGroup);
+
+  // Distant ships
+  function makeTinyShip(x,z){
+    const g=new THREE.Group();
+    g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(0.5,0.2,2),new THREE.MeshPhongMaterial({color:0x334455})),{}));
+    const sup=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.5,0.5),new THREE.MeshPhongMaterial({color:0xCCBBAA}));
+    sup.position.set(0,0.35,-0.3); g.add(sup);
+    g.position.set(x,0.2,z); return g;
+  }
+  const distantShips=[makeTinyShip(-80,-150),makeTinyShip(60,-200),makeTinyShip(-40,-120)];
+  distantShips.forEach(s=>scene.add(s));
+
+  // Background port
+  (function makePort(){
+    const g=new THREE.Group();
+    const craneMat=new THREE.MeshPhongMaterial({color:0xEECC44});
+    for(let i=0;i<5;i++){
+      const col=new THREE.Mesh(new THREE.BoxGeometry(0.3,8,0.3),craneMat);
+      col.position.set(i*4-8,4,-280); g.add(col);
+      const arm=new THREE.Mesh(new THREE.BoxGeometry(6,0.3,0.3),craneMat);
+      arm.position.set(i*4-8+1,8,-280); g.add(arm);
+    }
+    for(let x=0;x<8;x++){for(let y=0;y<4;y++){const c=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.8,2),new THREE.MeshPhongMaterial({color:cColors[Math.floor(Math.random()*cColors.length)]}));c.position.set(x*1.6-6,y*0.82,-270);g.add(c);}}
+    scene.add(g);
+  })();
+
+  // ── LIGHTS ──────────────────────────────────────────────────────────────
+  scene.add(new THREE.AmbientLight(0x112244,0.8));
+  const moonLight=new THREE.DirectionalLight(0x8899CC,1.2);
+  moonLight.position.set(-10,20,-5); moonLight.castShadow=true;
+  moonLight.shadow.mapSize.width=2048; moonLight.shadow.mapSize.height=2048;
+  scene.add(moonLight);
+  scene.add(new THREE.DirectionalLight(0x002244,0.4)).position.set(5,-5,10);
+  // Storm fill light (flickers during storm)
+  const stormFill=new THREE.PointLight(0x4466BB,0,200);
+  stormFill.position.set(0,50,-80); scene.add(stormFill);
+
+  // ── RADAR CANVAS ────────────────────────────────────────────────────────
+  const radarCanvas=document.getElementById('radar-canvas');
+  const rctx=radarCanvas.getContext('2d');
+  radarCanvas.width=110; radarCanvas.height=110;
+  let radarAngle=0;
+  // Fake blips
+  const radarBlips=[{a:0.8,r:0.4},{a:2.1,r:0.7},{a:4.3,r:0.3},{a:5.5,r:0.6},{a:1.5,r:0.85}];
+
+  function drawRadar(t){
+    const cx=55,cy=55,cr=50;
+    rctx.clearRect(0,0,110,110);
+    rctx.save();
+    // Dark bg circle
+    rctx.beginPath(); rctx.arc(cx,cy,cr,0,Math.PI*2);
+    rctx.fillStyle='rgba(0,10,25,0.85)'; rctx.fill();
+    rctx.strokeStyle='rgba(0,212,255,0.3)'; rctx.lineWidth=1; rctx.stroke();
+    // Range rings
+    [0.33,0.66,1.0].forEach(f=>{
+      rctx.beginPath(); rctx.arc(cx,cy,cr*f,0,Math.PI*2);
+      rctx.strokeStyle='rgba(0,212,255,0.12)'; rctx.lineWidth=0.5; rctx.stroke();
+    });
+    // Cross hairs
+    rctx.strokeStyle='rgba(0,212,255,0.1)'; rctx.lineWidth=0.5;
+    rctx.beginPath(); rctx.moveTo(cx-cr,cy); rctx.lineTo(cx+cr,cy); rctx.stroke();
+    rctx.beginPath(); rctx.moveTo(cx,cy-cr); rctx.lineTo(cx,cy+cr); rctx.stroke();
+    // Sweep gradient
+    const angle=radarAngle;
+    const grad=rctx.createConicalGradient?null:null;
+    // Draw sweep as arc fill
+    rctx.save();
+    rctx.beginPath(); rctx.moveTo(cx,cy);
+    rctx.arc(cx,cy,cr,angle-Math.PI*0.5,angle,false);
+    rctx.closePath();
+    const sg=rctx.createLinearGradient(
+      cx+Math.cos(angle-Math.PI*0.5)*cr,cy+Math.sin(angle-Math.PI*0.5)*cr,
+      cx+Math.cos(angle)*cr,cy+Math.sin(angle)*cr
+    );
+    sg.addColorStop(0,'rgba(0,255,180,0)');
+    sg.addColorStop(1,'rgba(0,255,180,0.18)');
+    rctx.fillStyle=sg; rctx.fill(); rctx.restore();
+    // Sweep line
+    rctx.beginPath(); rctx.moveTo(cx,cy);
+    rctx.lineTo(cx+Math.cos(angle)*cr,cy+Math.sin(angle)*cr);
+    rctx.strokeStyle='rgba(0,255,180,0.8)'; rctx.lineWidth=1.5; rctx.stroke();
+    // Blips
+    radarBlips.forEach(b=>{
+      const fade=((angle-b.a+Math.PI*4)%(Math.PI*2))/(Math.PI*2);
+      const opacity=Math.max(0,1-fade*1.5);
+      if(opacity>0){
+        const bx=cx+Math.cos(b.a)*b.r*cr;
+        const by=cy+Math.sin(b.a)*b.r*cr;
+        rctx.beginPath(); rctx.arc(bx,by,3,0,Math.PI*2);
+        rctx.fillStyle=`rgba(0,255,160,${opacity})`; rctx.fill();
+        rctx.beginPath(); rctx.arc(bx,by,5,0,Math.PI*2);
+        rctx.strokeStyle=`rgba(0,255,160,${opacity*0.4})`; rctx.lineWidth=1; rctx.stroke();
+      }
+    });
+    // Ship center dot
+    rctx.beginPath(); rctx.arc(cx,cy,3,0,Math.PI*2);
+    rctx.fillStyle='rgba(0,212,255,0.9)'; rctx.fill();
+    // Label
+    rctx.fillStyle='rgba(0,212,255,0.4)'; rctx.font='6px monospace'; rctx.textAlign='center';
+    rctx.fillText('RADAR',cx,cy+cr+10);
+    rctx.restore();
+    radarAngle=(radarAngle+0.04)%(Math.PI*2);
+  }
+
+  // ── SCROLL ──────────────────────────────────────────────────────────────
+  let scrollY=0, targetScrollY=0;
+  window.addEventListener('scroll',()=>{targetScrollY=window.scrollY;});
+  function getScrollProgress(){return Math.min(scrollY/Math.max(document.body.scrollHeight-window.innerHeight,1),1);}
+  function getOceanHeightAt(x,z,t,sp){
+    const wx=x*0.04,wz=z*0.04;
+    const wh=0.4+sp*0.6, ws=0.8+sp*0.5;
+    return Math.sin(wx+t*ws)*wh+Math.sin(wz*1.3+t*ws*0.7)*wh*0.6+Math.sin((wx+wz)*0.8+t*ws*1.2)*wh*0.3+Math.cos(wx*0.5-wz*0.8+t*ws*0.5)*wh*0.2;
+  }
+
+  const hudEl=document.getElementById('ship-hud');
+  const radarEl=document.getElementById('radar-canvas');
+  const voyageBanner=document.getElementById('voyage-banner');
+  const stormBanner=document.getElementById('storm-banner');
+  let time=0;
+
+  // ── MAIN LOOP ────────────────────────────────────────────────────────────
+  function animate(){
+    requestAnimationFrame(animate);
+    scrollY+=(targetScrollY-scrollY)*0.08;
+    time+=0.016;
+    const sp=getScrollProgress();
+    const isStorm = sp>0.35&&sp<0.70;
+    const stormIntensity = isStorm?Math.sin((sp-0.35)/0.35*Math.PI):0;
+
+    // Ocean
+    const wh=0.4+sp*0.6+(isStorm?stormIntensity*0.8:0);
+    const ws=0.8+sp*0.5;
+    const pa=oceanGeo.attributes.position.array;
+    for(let i=0;i<pa.length/3;i++){
+      const x=pa[i*3],z=pa[i*3+2];
+      const wx=x*0.04,wz=z*0.04;
+      pa[i*3+1]=origY[i]+Math.sin(wx+time*ws)*wh+Math.sin(wz*1.3+time*ws*0.7)*wh*0.6+Math.sin((wx+wz)*0.8+time*ws*1.2)*wh*0.3+Math.cos(wx*0.5-wz*0.8+time*ws*0.5)*wh*0.2+(isStorm?Math.sin(wx*2+time*2)*stormIntensity*0.5:0);
+    }
+    oceanGeo.attributes.position.needsUpdate=true;
+    oceanGeo.computeVertexNormals();
+
+    // Storm color - ocean goes dark grey-green in storm
+    oceanMat.color.setRGB(0+stormIntensity*0.03,0.08-stormIntensity*0.02,0.22-stormIntensity*0.08);
+    oceanMat.specular.setRGB(0+stormIntensity*0.1, 0.25+stormIntensity*0.1, 0.35-stormIntensity*0.1);
+
+    // Ship
+    const shipZ=-sp*120;
+    const shipX=Math.sin(sp*Math.PI*1.5)*5;
+    shipGroup.position.x=shipX; shipGroup.position.z=shipZ;
+    shipGroup.position.y=getOceanHeightAt(shipX,shipZ,time,sp)+0.15;
+    const rollAmp=0.04+stormIntensity*0.12;
+    const pitchAmp=0.025+stormIntensity*0.08;
+    shipGroup.rotation.z=Math.sin(time*0.7)*rollAmp+Math.cos(time*0.4)*rollAmp*0.5;
+    shipGroup.rotation.x=Math.cos(time*0.5)*pitchAmp;
+    shipGroup.rotation.y=Math.sin(sp*Math.PI)*0.3;
+
+    // Smoke from funnel
+    const smokePos=smokeGeo.attributes.position.array;
+    for(let i=0;i<SMOKE_COUNT;i++){
+      smokeLife[i]+=smokeScale[i]*0.008;
+      if(smokeLife[i]>1){smokeLife[i]=0; smokePos[i*3]=0; smokePos[i*3+1]=5; smokePos[i*3+2]=-2.5;}
+      smokePos[i*3]+=smokeVel[i].x;
+      smokePos[i*3+1]+=smokeVel[i].y*(1+stormIntensity*0.3);
+      smokePos[i*3+2]+=smokeVel[i].z+(stormIntensity>0?0.05:0);
+    }
+    smokeGeo.attributes.position.needsUpdate=true;
+    smokeMat.opacity=0.2+stormIntensity*0.15;
+    smokeMat.color.setRGB(0.28+stormIntensity*0.1,0.33+stormIntensity*0.08,0.4+stormIntensity*0.05);
+
+    // Sea spray
+    const sprayPos=sprayGeo.attributes.position.array;
+    for(let i=0;i<SPRAY_COUNT;i++){
+      sprayLife[i]+=0.015+stormIntensity*0.02;
+      if(sprayLife[i]>1){sprayLife[i]=0; sprayPos[i*3]=0; sprayPos[i*3+1]=0.5; sprayPos[i*3+2]=8;}
+      sprayPos[i*3]+=sprayVel[i].x*(1+stormIntensity);
+      sprayPos[i*3+1]+=sprayVel[i].y-sprayLife[i]*sprayVel[i].y*0.8;
+      sprayPos[i*3+2]+=sprayVel[i].z;
+    }
+    sprayGeo.attributes.position.needsUpdate=true;
+    sprayMat.opacity=0.5+stormIntensity*0.4;
+    sprayMat.size=0.18+stormIntensity*0.15;
+
+    // Wake
+    if(time-lastWake>0.3){spawnWake();lastWake=time;}
+    if(foamIndex<MAX_FOAM){foamBuf[foamIndex*3]=shipGroup.position.x;foamBuf[foamIndex*3+1]=0.1;foamBuf[foamIndex*3+2]=shipGroup.position.z+7;foamGeo.attributes.position.needsUpdate=true;foamIndex++;foamGeo.setDrawRange(0,foamIndex);}
+    wakeParticles.forEach(wp=>{const a=wp.pts.geometry.attributes.position.array;for(let i=0;i<wp.vel.length;i++){a[i*3]+=wp.vel[i].x;a[i*3+2]+=wp.vel[i].z;wp.vel[i].life-=wp.vel[i].decay;}wp.pts.geometry.attributes.position.needsUpdate=true;const avgLife=wp.vel.reduce((s,v)=>s+v.life,0)/wp.vel.length;wp.pts.material.opacity=Math.max(0,avgLife*0.6+(stormIntensity*0.2));});
+
+    // Distant ships
+    distantShips.forEach((ds,i)=>{ds.position.y=getOceanHeightAt(ds.position.x,ds.position.z,time,sp)+0.15;ds.rotation.z=Math.sin(time*0.5+i)*0.04;});
+
+    // ── AURORA ANIMATION ─────────────────────────────────────────────────
+    const auroraVisible=sp<0.35?Math.min(1,(sp-0.0)/0.25):Math.max(0,1-(sp-0.35)/0.12);
+    auroraData.forEach((a,li)=>{
+      a.mat.opacity=auroraVisible*0.12*(1+Math.sin(time*0.3+a.phase)*0.4);
+      const pos=a.geo.attributes.position.array;
+      const base=a.baseY;
+      for(let i=0;i<pos.length/3;i++){
+        const x=base[i*3], y=base[i*3+1], origZ=base[i*3+2];
+        const wave=Math.sin(x*0.04+time*a.speed+a.phase)*a.amp*Math.max(0,(y+20)/40);
+        const wave2=Math.cos(x*0.06+time*a.speed*0.7+a.phase+1.5)*a.amp*0.5;
+        pos[i*3+2]=origZ+wave+wave2;
+      }
+      a.geo.attributes.position.needsUpdate=true;
+    });
+    // Aurora slowly rotates
+    auroraGroup.rotation.y=time*0.003;
+
+    // ── GOD-RAYS ────────────────────────────────────────────────────────
+    const rayVisible=sp<0.5?(1-sp*1.5)*0.18:0;
+    rayGroup.position.x=moonMesh.position.x; rayGroup.position.y=moonMesh.position.y; rayGroup.position.z=moonMesh.position.z;
+    rayGroup.rotation.y=time*0.008;
+    rayMeshes.forEach(r=>{const pulse=0.4+0.6*Math.abs(Math.sin(time*0.4+r.baseAngle));r.mat.opacity=rayVisible*pulse;r.mesh.rotation.y+=r.speed;});
+
+    // ── LENS FLARE ──────────────────────────────────────────────────────
+    // Project moon to screen space and scatter flares along axis to center
+    const moonWorldPos=new THREE.Vector3(-120,60,-350);
+    const moonScreen=moonWorldPos.clone().project(camera);
+    const lensVisible=(sp<0.4?Math.min(1,sp*5):Math.max(0,(0.6-sp)*5))*0.7;
+    flareGroup.children.forEach((fmesh,i)=>{
+      // Each flare sits along the line from moonScreen to screen center, at flareOffsets[i]
+      const t=flareOffsets[i];
+      const wx=moonWorldPos.x*(1-t)*0.8;
+      const wy=moonWorldPos.y*(1-t)*0.7;
+      fmesh.position.set(wx,wy,moonWorldPos.z*0.5+5);
+      fmesh.lookAt(camera.position);
+      flareMats[i].opacity=lensVisible*(0.3-i*0.03)*(0.6+0.4*Math.sin(time*0.5+i));
+    });
+
+    // ── STORM CLOUDS ────────────────────────────────────────────────────
+    cloudPuffs.forEach((puff,i)=>{
+      puff.material.opacity=stormIntensity*0.22*(0.7+0.3*Math.sin(time*0.2+i));
+      puff.position.x+=Math.sin(time*0.1+i*0.5)*0.005;
+      puff.rotation.y=time*0.02*(i%2===0?1:-1);
+    });
+    stormFill.intensity=stormIntensity*1.5*(0.7+0.3*Math.sin(time*1.5));
+
+    // ── LIGHTNING ───────────────────────────────────────────────────────
+    lightningTimer+=0.016;
+    const lightningFreq = stormIntensity>0.3?(3-stormIntensity*2.5):999;
+    if(lightningTimer>lightningFreq&&isStorm){
+      spawnLightning();
+      lightningTimer=0;
+    }
+    stormBanner.classList.toggle('visible', isStorm&&stormIntensity>0.4);
+
+    // ── BIOLUMINESCENCE ─────────────────────────────────────────────────
+    const bioVisible=sp>0.05?Math.min(1,(sp-0.05)/0.1):0;
+    bioMat.opacity=bioVisible*(0.8-stormIntensity*0.3);
+    const bioPos=bioGeo.attributes.position.array;
+    for(let i=0;i<BIO_COUNT;i++){
+      bioPos[i*3]+=bioVel[i*3]; bioPos[i*3+1]+=bioVel[i*3+1]*(0.5+Math.sin(time*0.5+bioPhase[i])*0.5); bioPos[i*3+2]+=bioVel[i*3+2];
+      const pulse=0.5+0.5*Math.sin(time*2.5+bioPhase[i]);
+      bioColor[i*3]=bioColor[i*3]>0.5?0.7+pulse*0.3:pulse*0.05;
+      bioColor[i*3+1]=bioColor[i*3+1]>0.5?0.6+pulse*0.4:0.5+pulse*0.3;
+      bioColor[i*3+2]=bioColor[i*3+2]>0.5?0.8+pulse*0.2:0.1+pulse*0.2;
+      if(bioPos[i*3+1]>4){const angle=Math.random()*Math.PI*2,radius=5+Math.random()*60;bioPos[i*3]=shipGroup.position.x+Math.cos(angle)*radius;bioPos[i*3+1]=-0.5+Math.random()*0.3;bioPos[i*3+2]=shipGroup.position.z+(Math.random()-0.5)*60;}
+    }
+    bioGeo.attributes.position.needsUpdate=true;
+    bioGeo.attributes.color.needsUpdate=true;
+
+    // ── ROCK SPIRES ─────────────────────────────────────────────────────
+    rockGroup.children.forEach((spire,idx)=>{
+      const spireWorldZ=spire.position.z;
+      const distToShip=Math.abs(shipGroup.position.z-spireWorldZ);
+      const proximity=Math.max(0,1-distToShip/35);
+      const targetY=-1.5+proximity*(spireData[idx].h*0.75);
+      spire.position.y+=(targetY-spire.position.y)*0.04;
+      const lavaRing=spire.children[spire.children.length-2];
+      if(lavaRing&&lavaRing.material){lavaRing.material.opacity=0.3+proximity*0.5*(0.7+0.3*Math.sin(time*3+idx));lavaRing.rotation.z=time*0.5+idx;}
+      const lavaLightNode=spire.children[spire.children.length-1];
+      if(lavaLightNode&&lavaLightNode.isLight)lavaLightNode.intensity=proximity*(2+Math.sin(time*4+idx)*0.8);
+    });
+
+    // ── STARS TWINKLE ───────────────────────────────────────────────────
+    starsMesh.material.opacity=0.85+Math.sin(time*0.3)*0.05-(stormIntensity*0.6);
+    moonMesh.material.opacity=0.6-(stormIntensity*0.5);
+
+    // ── CAMERA ──────────────────────────────────────────────────────────
+    let camX,camY,camZ,lookX=shipX,lookY=1.5,lookZ=shipZ-2;
+    if(sp<0.1){camX=shipX-8;camY=4;camZ=shipZ+38;lookY=1.5;}
+    else if(sp<0.22){const t=(sp-0.1)/0.12;camX=shipX-8+t*26;camY=4-t*1;camZ=shipZ+38-t*28;lookY=1.5-t*0.5;}
+    else if(sp<0.38){camX=shipX+18;camY=3+Math.sin(time*0.3)*0.5;camZ=shipZ+10;lookY=2;}
+    else if(sp<0.52){const t=(sp-0.38)/0.14;camX=shipX+18-t*26;camY=3+t*5;camZ=shipZ+10+t*12;lookY=1+t;}
+    else if(sp<0.65){const t=(sp-0.52)/0.13;camX=shipX+Math.sin(time*0.05)*4;camY=18+t*14;camZ=shipZ+22+t*18;lookY=0;lookZ=shipZ-20;}
+    else if(sp<0.8){camX=shipX+22;camY=6+Math.sin(time*0.25)*1.5;camZ=shipZ+8;lookY=2;}
+    else{const t=(sp-0.8)/0.2;camX=shipX+Math.sin(time*0.08)*4;camY=8-t*3;camZ=shipZ+24-t*10;lookY=2;}
+
+    const lerpSpeed = sp < 0.05 ? 0.12 : 0.035;
+    camera.position.x+=(camX-camera.position.x)*lerpSpeed;
+    camera.position.y+=(camY-camera.position.y)*lerpSpeed;
+    camera.position.z+=(camZ-camera.position.z)*lerpSpeed;
+    camera.lookAt(lookX,lookY,lookZ);
+
+    scene.fog.density=0.010+sp*0.008+Math.sin(time*0.1)*0.001+(stormIntensity*0.006);
+
+    // Moon
+    moonMesh.position.x=-120+Math.sin(time*0.02)*5;
+    moonMesh.rotation.z=time*0.005;
+    haloMesh.position.copy(moonMesh.position); haloMesh.position.z+=0.5;
+    moonLight.intensity=1.2-stormIntensity*0.8;
+
+    // HUD
+    document.getElementById('hud-speed').textContent=(16+sp*6+Math.sin(time)*0.5).toFixed(1)+' KN';
+    document.getElementById('hud-heading').textContent=Math.round(270+Math.sin(sp*Math.PI*2)*30)+'°';
+    document.getElementById('hud-depth').textContent=Math.round(3800+sp*1200).toLocaleString()+' M';
+    document.getElementById('hud-wind').textContent=Math.round(12+stormIntensity*28)+' KT '+(stormIntensity>0.3?'NNW ▲':'NNW');
+    document.getElementById('hud-sea').textContent=stormIntensity>0.6?'ROUGH':stormIntensity>0.3?'MODERATE':'CALM';
+
+    if(sp>0.08&&sp<0.96){hudEl.classList.add('visible');radarEl.classList.add('visible');}
+    else{hudEl.classList.remove('visible');radarEl.classList.remove('visible');}
+
+    if(sp>0.12&&sp<0.30)voyageBanner.classList.add('show');
+    else voyageBanner.classList.remove('show');
+
+    drawRadar(time);
+    renderer.render(scene,camera);
+  }
+  animate();
+})();
+
+window.addEventListener('scroll',()=>{document.getElementById('main-nav').classList.toggle('scrolled',window.scrollY>60);});
+document.querySelectorAll('.reveal').forEach(el=>{new IntersectionObserver((entries)=>{entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');});},{threshold:0.08}).observe(el);});
+</script>
+</body>
+</html>
